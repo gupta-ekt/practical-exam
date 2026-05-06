@@ -2,62 +2,63 @@ const express = require("express");
 const session = require("express-session");
 
 const app = express();
+const PORT = 3000;
+
+// Middleware to parse JSON
 app.use(express.json());
 
-// configure session
-app.use(
-    session({
-        secret: "secretkey",
-        resave: false,
-        saveUninitialized: false,
-        cookie: { secure: false }
-    })
-);
+// Session setup
+app.use(session({
+    secret: "mysecretkey",
+    resave: false,
+    saveUninitialized: true,
+    cookie: { secure: false } 
+}));
 
-// dummy user
-const user = {
-    username: "ekta",
-    password: "1234"   // keep as string for consistency
+const USER = {
+    username: "admin",
+    password: "1234"
 };
 
-// middleware for protected route
-function authMiddleware(req, res, next) {
+// Authentication middleware
+function isAuthenticated(req, res, next) {
     if (req.session.user) {
-        next();
+        next(); 
     } else {
-        res.status(401).send("User not exists, login first!");
+        res.status(401).send("Unauthorized: Please login first");
     }
 }
 
-// login api
+//routes
+
+// Login route
 app.post("/login", (req, res) => {
     const { username, password } = req.body;
 
-    if (username === user.username && password === user.password) {
-        req.session.user = username;
+    if (username === USER.username && password === USER.password) {
+        req.session.user = username; // store user in session
         res.send("Login Successful");
     } else {
-        res.status(401).send("Invalid Credentials");
+        res.send("Invalid Credentials");
     }
 });
 
-// dashboard api
-app.get("/dashboard", authMiddleware, (req, res) => {
-    res.send(`Welcome to Dashboard, ${req.session.user}`);
+//  dashboard
+app.get("/dashboard", isAuthenticated, (req, res) => {
+    res.send(`Welcome ${req.session.user} to Dashboard`);
 });
 
-// logout api
+// Logout route
 app.get("/logout", (req, res) => {
     req.session.destroy((err) => {
         if (err) {
-            return res.status(500).send("Error in logging out");
+            return res.send("Error logging out");
         }
-        res.clearCookie("connect.sid");
         res.send("Logged out successfully");
     });
 });
 
-// server running
-app.listen(8080, () => {
-    console.log("Server started on port 8080");
+// Start server
+app.listen(PORT, () => {
+    console.log(`Server running`);
 });
